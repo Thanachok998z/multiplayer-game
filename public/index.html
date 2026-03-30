@@ -1,0 +1,407 @@
+<!doctype html>
+<html>
+  <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Ticket Battle</title>
+
+    <style>
+      body {
+        margin: 0;
+        font-family: Arial;
+        background: #f5f5f5;
+      }
+      .navbar {
+        display: flex;
+        justify-content: space-between;
+        padding: 10px 20px;
+        background: white;
+        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+      }
+      .center {
+        max-width: 900px;
+        margin: auto;
+        padding: 30px;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 20px;
+      }
+      .card {
+        background: white;
+        border-radius: 12px;
+        overflow: hidden;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        text-align: center;
+        cursor: pointer;
+      }
+      .card img {
+        width: 100%;
+        height: 220px;
+        object-fit: cover;
+      }
+
+      #queue {
+        display: none;
+        text-align: center;
+        padding: 40px;
+      }
+      .progress {
+        width: 80%;
+        height: 20px;
+        background: #ddd;
+        margin: auto;
+        border-radius: 10px;
+      }
+      .bar {
+        height: 100%;
+        background: green;
+        width: 0%;
+      }
+
+      #game {
+        display: none;
+        padding: 20px;
+      }
+      #payment {
+        display: none;
+        text-align: center;
+        padding: 30px;
+      }
+
+      #targetBox {
+        position: fixed;
+        bottom: 10px;
+        left: 10px;
+        background: #1e293b;
+        color: white;
+        padding: 10px;
+        border-radius: 10px;
+      }
+
+      #playersBox {
+        position: fixed;
+        bottom: 10px;
+        right: 10px;
+        background: white;
+        padding: 10px;
+        border-radius: 10px;
+      }
+
+      button {
+        padding: 10px;
+        margin: 5px;
+        border: none;
+        border-radius: 8px;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="navbar">
+      <h3>🎫 Ticket</h3>
+      <button onclick="resetGame()" style="background: red; color: white">
+        Reset
+      </button>
+    </div>
+
+    <div id="login" class="center">
+      <h2>ใส่ชื่อ</h2>
+      <input id="name" />
+      <br /><br />
+      <button onclick="join()">เข้าร่วม</button>
+      <br /><br />
+      <button onclick="startGame()">เริ่มเกม</button>
+    </div>
+
+    <div id="concert" class="center" style="display: none">
+      <h2>เลือกคอน</h2>
+      <div class="grid">
+        <div class="card" onclick="choose('Happy Bird Day')">
+          <img
+            src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTNDzFWl3FwFcWKZUUu0I1cr1z5yzm4FuldtQ&s"
+          />
+          <p>Happy Bird Day</p>
+        </div>
+
+        <div class="card" onclick="choose('Baby Monster')">
+          <img
+            src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS-we1R-myofRCSYh3LxRtDdH39kaXrN4XVLA&s"
+          />
+          <p>Baby Monster</p>
+        </div>
+
+        <div class="card" onclick="choose('Bing Pack')">
+          <img src="https://www.color-hex.com/palettes/83727.png" />
+          <p>Bing Pack</p>
+        </div>
+      </div>
+    </div>
+
+    <div id="queue">
+      <h2>⏳ กำลังเข้าคิว...</h2>
+      <div class="progress"><div id="bar" class="bar"></div></div>
+    </div>
+
+    <div id="game">
+      <button onclick="back()">⬅ กลับ</button>
+
+      <h3>โซน</h3>
+      <div id="zones"></div>
+
+      <h3>ที่นั่ง</h3>
+      <div id="seats"></div>
+    </div>
+
+    <div id="payment">
+      <h2>💳 ชำระเงิน</h2>
+
+      <p>กรอกรหัส:</p>
+      <h3 id="code"></h3>
+
+      <input id="codeInput" placeholder="พิมพ์รหัส" />
+
+      <p id="timer"></p>
+
+      <button onclick="submitCode()">ยืนยัน</button>
+    </div>
+
+    <div id="targetBox"></div>
+    <div id="playersBox"></div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <script>
+      const socket = io();
+
+      let name = "",
+        concert = "",
+        zone = "";
+      let lockedSeats = {},
+        payingKey = null;
+
+      let currentCode = "",
+        timeLeft = 0,
+        timerInterval,
+        paymentData = null;
+
+      // JOIN
+      function join() {
+        name = document.getElementById("name").value;
+        if (!name) return alert("ใส่ชื่อ");
+        socket.emit("join", name);
+      }
+
+      // START
+      function startGame() {
+        socket.emit("start_game");
+      }
+
+      // RESET
+      function resetGame() {
+        socket.emit("reset_game");
+      }
+
+      // PLAYERS
+      socket.on("players", (list) => {
+        let box = document.getElementById("playersBox");
+        box.innerHTML = "<b>ผู้เล่น</b><br>";
+        list.forEach((p) => (box.innerHTML += p.name + "<br>"));
+      });
+
+      // COUNTDOWN
+      socket.on("countdown", (c) => Swal.fire("เริ่มใน " + c));
+
+      // START SELECT
+      socket.on("start_select", () => {
+        document.getElementById("login").style.display = "none";
+        document.getElementById("concert").style.display = "block";
+      });
+
+      // CHOOSE
+      function choose(c) {
+        concert = c;
+        startQueue();
+      }
+
+      // QUEUE
+      function startQueue() {
+        document.getElementById("concert").style.display = "none";
+        document.getElementById("queue").style.display = "block";
+
+        let t = 0,
+          time = Math.floor(Math.random() * 7) + 1;
+        let bar = document.getElementById("bar");
+
+        let i = setInterval(() => {
+          t++;
+          bar.style.width = (t / time) * 100 + "%";
+          if (t >= time) {
+            clearInterval(i);
+            startZone();
+          }
+        }, 1000);
+      }
+
+      // BACK
+      function back() {
+        document.getElementById("game").style.display = "none";
+        document.getElementById("concert").style.display = "block";
+      }
+
+      // ZONE
+      function startZone() {
+        document.getElementById("queue").style.display = "none";
+        document.getElementById("game").style.display = "block";
+
+        let zdiv = document.getElementById("zones");
+        zdiv.innerHTML = "";
+
+        ["A", "B", "C", "D", "E", "F"].forEach((z) => {
+          let b = document.createElement("button");
+          b.innerText = z;
+          b.style.background = "lightblue";
+
+          b.onclick = () => {
+            zone = z;
+
+            document
+              .querySelectorAll("#zones button")
+              .forEach((x) => (x.style.background = "lightblue"));
+            b.style.background = "red";
+
+            createSeats();
+          };
+
+          zdiv.appendChild(b);
+        });
+      }
+
+      // SEATS
+      function createSeats() {
+        let div = document.getElementById("seats");
+        div.innerHTML = "";
+
+        for (let i = 1; i <= 10; i++) {
+          let b = document.createElement("button");
+          b.innerText = i;
+
+          let key = zone + "-" + i;
+
+          if (lockedSeats[key]) {
+            b.style.background = "red";
+            b.disabled = true;
+          } else if (payingKey === key) {
+            b.style.background = "gray";
+          } else {
+            b.style.background = "lightblue";
+          }
+
+          b.onclick = () =>
+            socket.emit("pick_seat", { concert, zone, seat: i });
+
+          div.appendChild(b);
+        }
+      }
+
+      // TARGET
+      socket.on("target", (d) => {
+        document.getElementById("targetBox").innerText =
+          `รอบ ${d.round} | ${d.concert} | ${d.zone}${d.seat}`;
+      });
+
+      // PAYMENT FLOW
+      function generateCode() {
+        const chars =
+          "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*";
+        let len = Math.floor(Math.random() * 6) + 4;
+        let code = "";
+        for (let i = 0; i < len; i++) {
+          code += chars[Math.floor(Math.random() * chars.length)];
+        }
+        return code;
+      }
+
+      socket.on("start_payment", (d) => {
+        paymentData = d;
+        payingKey = d.zone + "-" + d.seat;
+
+        document.getElementById("game").style.display = "none";
+        document.getElementById("payment").style.display = "block";
+
+        currentCode = generateCode();
+        document.getElementById("code").innerText = currentCode;
+
+        timeLeft = Math.floor(Math.random() * 8) + 5;
+        document.getElementById("timer").innerText = "เวลา: " + timeLeft;
+
+        timerInterval = setInterval(() => {
+          timeLeft--;
+          document.getElementById("timer").innerText = "เวลา: " + timeLeft;
+
+          if (timeLeft <= 0) {
+            clearInterval(timerInterval);
+            socket.emit("payment_fail");
+            Swal.fire("❌ หมดเวลาชำระเงิน");
+
+            document.getElementById("payment").style.display = "none";
+            document.getElementById("game").style.display = "block";
+          }
+        }, 1000);
+      });
+
+      function submitCode() {
+        let input = document.getElementById("codeInput").value;
+
+        if (input === currentCode) {
+          clearInterval(timerInterval);
+
+          socket.emit("payment_success", paymentData);
+          Swal.fire("🎉 ได้บัตรแล้ว!");
+
+          document.getElementById("payment").style.display = "none";
+          document.getElementById("game").style.display = "block";
+        } else {
+          Swal.fire("❌ รหัสผิด");
+        }
+      }
+
+      // EVENTS
+      socket.on("seat_paying", (d) => {
+        payingKey = d.zone + "-" + d.seat;
+        createSeats();
+      });
+
+      socket.on("payment_cancel", () => {
+        payingKey = null;
+        createSeats();
+      });
+
+      socket.on("seat_taken", (d) => {
+        lockedSeats[d.zone + "-" + d.seat] = true;
+        payingKey = null;
+        createSeats();
+      });
+
+      socket.on("wrong", () => Swal.fire("❌ ยังไม่เปิด"));
+      socket.on("taken", () => Swal.fire("🟥 ที่นั่งถูกจองแล้ว"));
+      socket.on("waiting", () => Swal.fire("⌛ มีคนกำลังจ่าย"));
+
+      socket.on("end_game", (winners) => {
+        let text = "";
+        winners.forEach((w) => {
+          text += `${w.name} ได้ ${w.concert} | ${w.zone}${w.seat}\n`;
+        });
+
+        Swal.fire({
+          title: "🏁 จบเกม",
+          text: text || "ไม่มีผู้ชนะ",
+        }).then(() => location.reload());
+      });
+
+      socket.on("reset_all", () => location.reload());
+    </script>
+  </body>
+</html>
