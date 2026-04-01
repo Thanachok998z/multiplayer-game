@@ -2,16 +2,12 @@ const express = require("express");
 const app = express();
 const http = require("http").createServer(app);
 
-// 🔥 สำคัญสำหรับ Render
 const io = require("socket.io")(http, {
-  cors: {
-    origin: "*",
-  },
+  cors: { origin: "*" },
 });
 
 app.use(express.static("public"));
 
-// 🔥 health check
 app.get("/", (req, res) => {
   res.send("Server is running 🚀");
 });
@@ -31,13 +27,41 @@ let winners = [];
 
 let lockedSeats = {};
 
+// ---------- MARKET ----------
+let marketMode = false;
+let sellRound = 0;
+const maxSellRound = 3;
+
+let currentPrice = 0;
+let soldThisRound = {};
+
+let playerTickets = {}; // id: จำนวนตั๋ว
+let playerMoney = {};   // id: เงิน
+
 const zones = ["A","B","C","D","E","F","G","H"];
 const concerts = ["Happy Bird Day","Baby Monster","Bing Pack"];
 
-// ---------- NEW ROUND ----------
+// ---------- PRICE ----------
+function getRandomPrice() {
+  let rand = Math.random();
+
+  if (rand < 0.7) {
+    return Math.floor(Math.random() * 2000) + 3000; // 3000-5000
+  } else {
+    return Math.floor(Math.random() * 119000) + 1000; // 1000-120000
+  }
+}
+
+function getDumpPrice() {
+  return Math.floor(Math.random() * 700) + 100; // 100-800
+}
+
+// ---------- GAME ----------
 function newRound() {
   if (round >= maxRound) {
     io.emit("end_game", winners);
+
+    startMarket(); // 🔥 เข้า market
     return;
   }
 
@@ -53,14 +77,57 @@ function newRound() {
   io.emit("target", { round, ...current });
 }
 
+// ---------- MARKET ----------
+function startMarket() {
+  marketMode = true;
+  sellRound = 0;
+
+  io.emit("market_start");
+
+  nextSellRound();
+}
+
+function nextSellRound() {
+  if (sellRound >= maxSellRound) {
+    endMarket();
+    return;
+  }
+
+  sellRound++;
+  currentPrice = getRandomPrice();
+  soldThisRound = {};
+
+  io.emit("market_round", {
+    round: sellRound,
+    price: currentPrice,
+  });
+}
+
+function endMarket() {
+  for (let id in playerTickets) {
+    let remaining = playerTickets[id];
+
+    if (remaining > 0) {
+      let dump = getDumpPrice();
+      let money = remaining * dump;
+
+      playerMoney[id] = (playerMoney[id] || 0) + money;
+    }
+  }
+
+  io.emit("market_end", playerMoney);
+}
+
 // ---------- SOCKET ----------
 io.on("connection", (socket) => {
 
+  // JOIN
   socket.on("join", (name) => {
     players.push({ id: socket.id, name, ready: false });
     io.emit("players", players);
   });
 
+  // READY
   socket.on("player_ready", (ready) => {
     const p = players.find(x => x.id === socket.id);
     if (p) {
@@ -69,6 +136,7 @@ io.on("connection", (socket) => {
     }
   });
 
+  // START
   socket.on("start_game", () => {
     if (!gameStarted) {
       gameStarted = true;
@@ -87,6 +155,8 @@ io.on("connection", (socket) => {
           takenSeats = [];
           winners = [];
           lockedSeats = {};
+          playerTickets = {};
+          playerMoney = {};
 
           newRound();
         }
@@ -94,6 +164,7 @@ io.on("connection", (socket) => {
     }
   });
 
+  // PICK SEAT
   socket.on("pick_seat", (data) => {
     const key = data.concert+"-"+data.zone+"-"+data.seat;
 
@@ -124,6 +195,7 @@ io.on("connection", (socket) => {
     }
   });
 
+  // PAYMENT SUCCESS
   socket.on("payment_success", (data) => {
     const key = data.concert+"-"+data.zone+"-"+data.seat;
 
@@ -138,11 +210,16 @@ io.on("connection", (socket) => {
     lockedSeats[key] = true;
     payingSeat = null;
 
+    // 🎟️ เพิ่มตั๋ว
+    if (!playerTickets[socket.id]) playerTickets[socket.id] = 0;
+    playerTickets[socket.id]++;
+
     io.emit("seat_taken", data);
 
     setTimeout(newRound, 500);
   });
 
+  // PAYMENT FAIL
   socket.on("payment_fail", () => {
     if (socket.currentSeatKey) {
       delete lockedSeats[socket.currentSeatKey];
@@ -151,6 +228,38 @@ io.on("connection", (socket) => {
     io.emit("payment_cancel");
   });
 
+  // SELL TICKET
+  socket.on("sell_ticket", () => {
+    if (!marketMode) return;
+
+    let id = socket.id;
+
+    if (!soldThisRound[id]) soldThisRound[id] = 0;
+
+    if (soldThisRound[id] >= 3) {
+      socket.emit("sell_limit");
+      return;
+    }
+
+    if (!playerTickets[id] || playerTickets[id] <= 0) {
+      socket.emit("no_ticket");
+      return;
+    }
+
+    soldThisRound[id]++;
+    playerTickets[id]--;
+
+    let money = currentPrice;
+    playerMoney[id] = (playerMoney[id] || 0) + money;
+
+    socket.emit("sell_success", {
+      price: currentPrice,
+      total: playerMoney[id],
+      remaining: playerTickets[id]
+    });
+  });
+
+  // RESET
   socket.on("reset_game", () => {
     players = [];
     gameStarted = false;
@@ -159,6 +268,12 @@ io.on("connection", (socket) => {
     payingSeat = null;
     winners = [];
     lockedSeats = {};
+
+    marketMode = false;
+    sellRound = 0;
+    playerTickets = {};
+    playerMoney = {};
+
     io.emit("reset_all");
   });
 });

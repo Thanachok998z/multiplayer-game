@@ -821,6 +821,37 @@
       </div>
     </div>
     <div id="targetBox"></div>
+    <div
+      id="marketBox"
+      style="
+        display: none;
+        position: fixed;
+        top: 80px;
+        right: 20px;
+        background: white;
+        padding: 15px;
+        border-radius: 12px;
+        box-shadow: 0 5px 20px rgba(0, 0, 0, 0.2);
+        z-index: 9999;
+      "
+    >
+      <h3>💰 MARKET</h3>
+      <p>ราคา: <span id="marketPrice">0</span></p>
+      <p>ตั๋ว: <span id="marketTicket">0</span></p>
+      <p>เงิน: <span id="marketMoney">0</span></p>
+      <button
+        onclick="sellTicket()"
+        style="
+          background: #22c55e;
+          color: white;
+          padding: 10px;
+          border: none;
+          border-radius: 8px;
+        "
+      >
+        ขายตั๋ว
+      </button>
+    </div>
 
     <script src="/socket.io/socket.io.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
@@ -838,6 +869,21 @@
       let myTicket = null;
 
       let lockedSeats = {};
+
+      // ---------- MARKET SYSTEM ----------
+      let myTickets = 0;
+      let myMoney = 0;
+      let sellCount = 0;
+      let marketMode = false;
+      let sellRound = 0;
+      const maxSellRound = 3;
+
+      let currentPrice = 0;
+      let soldThisRound = {}; // จำกัด 3 ใบ/คน/รอบ
+
+      // เก็บตั๋วของแต่ละคน
+      let playerTickets = {}; // socket.id = จำนวนตั๋ว
+      let playerMoney = {}; // เงิน
       let payingKey = null;
 
       // LOBBY
@@ -1150,6 +1196,9 @@
               document.getElementById("paymentTimer").style.display = "none";
               socket.emit("payment_success", paymentData);
               myTicket = paymentData;
+
+              myTickets++;
+              updateMarketUI();
               Swal.fire("ได้บัตรแล้ว!");
               document.getElementById("payment").style.display = "none";
               document.getElementById("paymentMethod").style.display = "none";
@@ -1279,6 +1328,7 @@
           title: "🏁 จบเกม",
           text: text || "ไม่มีผู้ชนะ",
         });
+        startMarket();
       });
       function showMyTicket() {
         if (!myTicket) return;
@@ -1290,6 +1340,86 @@
         document.getElementById("ticketSeat").innerText = myTicket.seat;
 
         document.getElementById("myTicket").style.display = "block";
+      }
+      // ---------- MARKET UI ----------
+      function updateMarketUI() {
+        document.getElementById("marketTicket").innerText = myTickets;
+        document.getElementById("marketMoney").innerText = myMoney;
+      }
+
+      // ---------- SELL ----------
+      function sellTicket() {
+        if (!marketMode) return;
+
+        if (sellCount >= 3) {
+          Swal.fire("ขายได้แค่ 3 ใบต่อรอบ");
+          return;
+        }
+
+        if (myTickets <= 0) {
+          Swal.fire("ไม่มีตั๋ว");
+          return;
+        }
+
+        myTickets--;
+        myMoney += currentPrice;
+        sellCount++;
+
+        updateMarketUI();
+
+        Swal.fire(`ขายได้ ${currentPrice}`);
+      }
+
+      // ---------- START MARKET ----------
+      function startMarket() {
+        marketMode = true;
+        sellRound = 0;
+
+        document.getElementById("marketBox").style.display = "block";
+
+        nextMarketRound();
+      }
+
+      // ---------- NEXT ROUND ----------
+      function nextMarketRound() {
+        if (sellRound >= maxSellRound) {
+          endMarket();
+          return;
+        }
+
+        sellRound++;
+        sellCount = 0;
+
+        let isNormal = Math.random() < 0.7;
+
+        if (isNormal) {
+          currentPrice = Math.floor(Math.random() * 2001) + 3000;
+        } else {
+          currentPrice = Math.floor(Math.random() * 119001) + 1000;
+        }
+
+        document.getElementById("marketPrice").innerText = currentPrice;
+
+        Swal.fire(`📈 รอบ ${sellRound} | ราคา ${currentPrice}`);
+
+        setTimeout(nextMarketRound, 5000);
+      }
+
+      // ---------- END MARKET ----------
+      function endMarket() {
+        marketMode = false;
+
+        if (myTickets > 0) {
+          let dumpPrice = Math.floor(Math.random() * 701) + 100;
+          myMoney += myTickets * dumpPrice;
+
+          Swal.fire(`💸 ขายที่เหลือ ${myTickets} ใบ ใบละ ${dumpPrice}`);
+          myTickets = 0;
+        }
+
+        updateMarketUI();
+
+        Swal.fire(`🏁 จบตลาด | เงินรวม ${myMoney}`);
       }
     </script>
     <div id="myTicket">
