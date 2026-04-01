@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Seat Layout</title>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Segoe UI', sans-serif;
+}
+
+body {
+    background: #0f172a;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    color: white;
+}
+
+/* กรอบ */
+.container {
+    width: 95%;
+    max-width: 700px;
+    border: 1px solid rgba(255,255,255,0.2);
+    border-radius: 20px;
+    padding: 25px;
+}
+
+/* STAGE เต็ม */
+.stage {
+    width: 100%;
+    background: #000;
+    border: 2px solid white;
+    text-align: center;
+    padding: 15px;
+    margin-bottom: 20px;
+    font-weight: bold;
+    letter-spacing: 2px;
+}
+
+/* grid หลัก */
+.layout {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+/* แถว */
+.row {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 10px;
+}
+
+/* block */
+.zone {
+    width: 100%;
+    height: 55px;
+    border-radius: 8px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-weight: bold;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+/* hover */
+.zone:hover {
+    transform: scale(1.05);
+    box-shadow: 0 0 12px rgba(255,255,255,0.4);
+}
+
+/* สี */
+.top { background: #9cccd6; color: black; }
+.mid { background: #9aa6d6; }
+.c { background: #f5b7c4; color: black; }
+.d { background: #e57373; }
+
+/* A1 A2 เอียงแบบเนียน */
+.slant-left {
+    transform: skewY(-8deg);
+}
+.slant-right {
+    transform: skewY(8deg);
+}
+
+/* แถว 3 ช่อง (center) */
+.row.center {
+    grid-template-columns: repeat(3, 1fr);
+    width: 70%;
+    margin: 0 auto;
+}
+
+/* responsive */
+@media (max-width: 500px) {
+    .zone {
+        height: 45px;
+        font-size: 0.8rem;
+    }
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <div class="stage">STAGE</div>
+
+    <div class="layout">
+
+        <!-- แถวบน -->
+        <div class="row">
+            <div class="zone top slant-left" onclick="pick('A1')">A1</div>
+            <div class="zone top" onclick="pick('E')">E</div>
+            <div class="zone top" onclick="pick('L')">L</div>
+            <div class="zone top" onclick="pick('F')">F</div>
+            <div class="zone top slant-right" onclick="pick('A2')">A2</div>
+        </div>
+
+        <!-- B -->
+        <div class="row center">
+            <div class="zone mid" onclick="pick('B1')">B1</div>
+            <div class="zone mid" onclick="pick('B2')">B2</div>
+            <div class="zone mid" onclick="pick('B3')">B3</div>
+        </div>
+
+        <!-- C -->
+        <div class="row center">
+            <div class="zone c" onclick="pick('C1')">C1</div>
+            <div class="zone c" onclick="pick('C2')">C2</div>
+            <div class="zone c" onclick="pick('C3')">C3</div>
+        </div>
+
+        <!-- D -->
+        <div class="row center">
+            <div class="zone d" onclick="pick('D1')">D1</div>
+            <div class="zone d" onclick="pick('D2')">D2</div>
+            <div class="zone d" onclick="pick('D3')">D3</div>
+        </div>
+
+    </div>
+
+</div>
+
+<script>
+function pick(zone){
+    alert("เลือกโซน: " + zone);
+}
+</script>
+
+</body>
+</html>

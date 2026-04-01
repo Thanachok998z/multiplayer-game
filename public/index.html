@@ -3,6 +3,10 @@
   <head>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Ticket Battle</title>
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"
+    />
 
     <style>
       body {
@@ -10,6 +14,7 @@
         font-family: Arial;
         background: #f5f5f5;
       }
+
       .navbar {
         display: flex;
         justify-content: space-between;
@@ -17,16 +22,19 @@
         background: white;
         box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
       }
+
       .center {
         max-width: 900px;
         margin: auto;
         padding: 30px;
       }
+
       .grid {
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
         gap: 20px;
       }
+
       .card {
         background: white;
         border-radius: 12px;
@@ -35,40 +43,94 @@
         text-align: center;
         cursor: pointer;
       }
+
       .card img {
         width: 100%;
-        height: 220px;
+        height: 400px;
         object-fit: cover;
       }
 
-      #queue {
-        display: none;
-        text-align: center;
-        padding: 40px;
-      }
-      .progress {
-        width: 80%;
-        height: 20px;
-        background: #ddd;
-        margin: auto;
-        border-radius: 10px;
-      }
-      .bar {
-        height: 100%;
-        background: green;
-        width: 0%;
+      button {
+        padding: 10px;
+        margin: 5px;
+        border: none;
+        border-radius: 8px;
+        cursor: pointer;
       }
 
-      #game {
+      /* 🔥 ZONE PAGE */
+      .zone-page {
+        display: none;
+        background: white;
+        min-height: 100vh;
+        padding: 20px;
+      }
+
+      .zone-container {
+        max-width: 700px;
+        margin: auto;
+      }
+
+      .stage {
+        width: 100%;
+        background: black;
+        color: white;
+        text-align: center;
+        padding: 10px;
+        margin-bottom: 15px;
+        font-weight: bold;
+      }
+
+      .layout {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .row {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        gap: 10px;
+      }
+
+      .row.center {
+        grid-template-columns: repeat(3, 1fr);
+        width: 70%;
+        margin: auto;
+      }
+
+      .zone {
+        height: 60px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: bold;
+        cursor: pointer;
+        background: #38bdf8;
+        color: white;
+      }
+
+      .zone:hover {
+        transform: scale(1.05);
+      }
+
+      .zone.selected {
+        background: red !important;
+      }
+
+      /* SEAT PAGE */
+      #seatPage {
         display: none;
         padding: 20px;
       }
-      #payment {
-        display: none;
-        text-align: center;
-        padding: 30px;
+
+      #seats button {
+        width: 60px;
+        height: 60px;
       }
 
+      /* FIXED BOX */
       #targetBox {
         position: fixed;
         bottom: 10px;
@@ -88,290 +150,925 @@
         border-radius: 10px;
       }
 
-      button {
-        padding: 10px;
-        margin: 5px;
-        border: none;
+      /* 🔥 QUEUE PAGE */
+      #queuePage {
+        display: none;
+        background: white;
+        height: 89vh;
+        max-height: 100vh;
+        overflow: hidden;
+        padding: 80px 20px 20px 20px;
+        text-align: center;
+        box-sizing: border-box;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+      }
+
+      #queuePage.active {
+        display: flex;
+      }
+
+      #queuePage h2 {
+        color: #333;
+        margin-bottom: 40px;
+        font-size: 28px;
+      }
+
+      .progress-container {
+        width: 600px;
+        height: 40px;
+        background: #d4d4d4;
+        border-radius: 5px;
+        overflow: hidden;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+      }
+
+      .progress-bar {
+        height: 100%;
+        background: linear-gradient(90deg, #22c55e, #16a34a);
+        width: 0%;
+        transition: width 0.1s linear;
+        border-radius: 5px;
+      }
+
+      /* 🔥 PHONE NUMBER BOX */
+      #phoneBox {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 18px;
+        font-weight: bold;
+        color: #333;
+      }
+
+      /* OTP NOTIFICATION */
+      #otpNotification {
+        position: fixed;
+        top: 80px;
+        left: 20px;
+        background: #1e293b;
+        color: white;
+        padding: 15px 20px;
         border-radius: 8px;
+        font-size: 20px;
+        font-weight: bold;
+        display: none;
+        z-index: 999;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+      }
+
+      /* PAYMENT TIMER */
+      #paymentTimer {
+        position: fixed;
+        top: 20px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: #ff6b6b;
+        color: white;
+        padding: 10px 20px;
+        border-radius: 50px;
+        font-size: 18px;
+        font-weight: bold;
+        display: none;
+        z-index: 9999;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+      }
+
+      /* PAYMENT METHOD PAGE */
+      #paymentMethod {
+        display: none;
+        padding: 30px;
+        text-align: center;
+      }
+
+      .payment-buttons {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+        margin: 30px 0;
+      }
+
+      .payment-btn {
+        padding: 30px;
+        border: 2px solid #ddd;
+        border-radius: 12px;
+        background: white;
         cursor: pointer;
+        font-size: 16px;
+        font-weight: bold;
+        transition: all 0.3s;
+      }
+
+      .payment-btn:hover {
+        border-color: #0ea5e9;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+      }
+
+      #nbank-form {
+        display: none;
+        padding: 20px;
+        background: #f5f5f5;
+        border-radius: 12px;
+        margin-top: 20px;
+      }
+
+      #nbank-form input {
+        width: 100%;
+        padding: 10px;
+        margin: 10px 0;
+        border: 1px solid #ddd;
+        border-radius: 8px;
+        font-size: 16px;
+        box-sizing: border-box;
+      }
+
+      /* LOGIN PAGE STYLING */
+      #login {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        min-height: 100vh;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        padding: 20px;
+      }
+
+      #login .center {
+        background: white;
+        padding: 50px;
+        border-radius: 20px;
+        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+        max-width: 500px;
+        text-align: center;
+      }
+
+      #login h2 {
+        color: #333;
+        font-size: 32px;
+        margin-bottom: 30px;
+      }
+
+      #login input {
+        width: 100%;
+        padding: 15px;
+        font-size: 18px;
+        border: 2px solid #ddd;
+        border-radius: 10px;
+        margin: 10px 0;
+        box-sizing: border-box;
+        transition: border-color 0.3s;
+      }
+
+      #login input:focus {
+        outline: none;
+        border-color: #667eea;
+      }
+
+      #login button {
+        width: 100%;
+        padding: 15px;
+        margin: 15px 0;
+        font-size: 18px;
+        font-weight: bold;
+        border: none;
+        border-radius: 10px;
+        cursor: pointer;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        transition: transform 0.2s;
+      }
+
+      #login button:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+      }
+
+      /* LOBBY PAGE */
+      #lobbyPage {
+        display: none;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        min-height: 100vh;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        padding: 20px;
+      }
+
+      #lobbyPage.active {
+        display: flex;
+      }
+
+      .lobby-header {
+        background: white;
+        padding: 30px;
+        border-radius: 20px;
+        text-align: center;
+        margin-bottom: 30px;
+        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+        max-width: 600px;
+        width: 100%;
+      }
+
+      .lobby-header h1 {
+        color: #333;
+        font-size: 28px;
+        margin: 0 0 10px 0;
+      }
+
+      .lobby-header p {
+        color: #666;
+        margin: 0;
+        font-size: 14px;
+      }
+
+      .players-container {
+        background: white;
+        padding: 30px;
+        border-radius: 20px;
+        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+        max-width: 600px;
+        width: 100%;
+        max-height: 400px;
+        overflow-y: auto;
+      }
+
+      .players-container h2 {
+        color: #333;
+        margin-top: 0;
+        text-align: center;
+      }
+
+      .players-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+        gap: 15px;
+        margin-bottom: 20px;
+      }
+
+      .player-item {
+        background: #f8f9fa;
+        padding: 15px;
+        border-radius: 12px;
+        text-align: center;
+        border: 2px solid #e0e0e0;
+        transition: all 0.3s;
+      }
+
+      .player-item.ready {
+        background: linear-gradient(135deg, #d4fc79 0%, #96f97b 100%);
+        border-color: #96f97b;
+      }
+
+      .player-name {
+        font-weight: bold;
+        color: #333;
+        font-size: 14px;
+        margin-bottom: 8px;
+        word-break: break-word;
+      }
+
+      .player-status {
+        font-size: 12px;
+        font-weight: bold;
+      }
+
+      .player-status.ready {
+        color: #10b981;
+      }
+
+      .player-status.waiting {
+        color: #999;
+      }
+
+      .lobby-actions {
+        display: flex;
+        gap: 15px;
+        margin-top: 30px;
+        justify-content: center;
+        flex-wrap: wrap;
+      }
+
+      .lobby-btn {
+        padding: 12px 25px;
+        border: none;
+        border-radius: 10px;
+        cursor: pointer;
+        font-size: 16px;
+        font-weight: bold;
+        transition: all 0.3s;
+      }
+
+      .ready-btn {
+        background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+        color: white;
+      }
+
+      .ready-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 20px rgba(16, 185, 129, 0.4);
+      }
+
+      .ready-btn.active {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      }
+
+      /* COUNTDOWN PAGE */
+      #countdownPage {
+        display: none;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        height: 100vh;
+        width: 100%;
+        position: fixed;
+        top: 0;
+        left: 0;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        z-index: 10000;
+      }
+
+      #countdownPage.active {
+        display: flex;
+      }
+
+      #countdownNumber {
+        font-size: 120px;
+        font-weight: bold;
+        color: white;
+        text-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+      }
+
+      /* OTP INPUT */
+      .otp-container {
+        display: flex;
+        gap: 10px;
+        justify-content: center;
+        margin: 30px 0;
+      }
+
+      .otp-input {
+        width: 50px;
+        height: 60px;
+        font-size: 28px;
+        text-align: center;
+        border: 2px solid #ddd;
+        border-radius: 10px;
+        font-weight: bold;
+      }
+
+      .otp-input:focus {
+        outline: none;
+        border-color: #667eea;
+        box-shadow: 0 0 10px rgba(102, 126, 234, 0.3);
+      }
+      #myTicket {
+        position: fixed;
+        bottom: 20px;
+        left: 50%;
+        transform: translateX(-50%);
+        display: none;
+        z-index: 9999;
+      }
+
+      .ticket-real {
+        display: flex;
+        width: 320px;
+        background: #fff;
+        border-radius: 12px;
+        overflow: hidden;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        animation: popUp 0.4s ease;
+      }
+
+      .ticket-left {
+        flex: 3;
+        padding: 20px;
+      }
+
+      .ticket-left h2 {
+        margin: 0 0 10px;
+      }
+
+      .ticket-left p {
+        margin: 5px 0;
+        color: #888;
+        font-size: 12px;
+      }
+
+      .ticket-left h3 {
+        margin: 0 0 10px;
+        font-size: 20px;
+      }
+
+      .ticket-right {
+        flex: 1;
+        background: #eee;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .stub {
+        width: 100%;
+        height: 10px;
+        background: repeating-linear-gradient(
+          90deg,
+          transparent,
+          transparent 5px,
+          #ccc 5px,
+          #ccc 10px
+        );
+        margin-bottom: 10px;
+      }
+
+      @keyframes popUp {
+        from {
+          transform: translateY(50px) scale(0.8);
+          opacity: 0;
+        }
+        to {
+          transform: translateY(0) scale(1);
+          opacity: 1;
+        }
+      }
+      #seats {
+        display: grid;
+        grid-template-columns: repeat(10, 1fr);
+        gap: 10px;
+        max-width: 500px;
+        margin: auto;
+      }
+
+      .seat {
+        background: #e0e7ff;
+        border-radius: 8px;
+        height: 45px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: 0.2s;
+        font-size: 18px;
+      }
+
+      .seat:hover {
+        transform: scale(1.1);
+      }
+
+      .seat.locked {
+        background: #dc2626;
+        color: white;
+        cursor: not-allowed;
+      }
+
+      .seat.paying {
+        background: gray;
+        color: white;
+        cursor: not-allowed;
+      }
+
+      .seat.free {
+        background: #38bdf8;
+        color: white;
       }
     </style>
   </head>
 
   <body>
     <div class="navbar">
-      <h3>🎫 Ticket</h3>
+      <div id="phoneBox" style="display: none">
+        <span id="phoneNumber"></span>
+      </div>
+      <h3>Ticket</h3>
+      <h3 id="statusText" style="margin: 0; color: #333; display: none"></h3>
       <button onclick="resetGame()" style="background: red; color: white">
         Reset
       </button>
     </div>
 
-    <div id="login" class="center">
-      <h2>ใส่ชื่อ</h2>
-      <input id="name" />
-      <br /><br />
-      <button onclick="join()">เข้าร่วม</button>
-      <br /><br />
-      <button onclick="startGame()">เริ่มเกม</button>
+    <div id="otpNotification"></div>
+
+    <!-- PAYMENT TIMER -->
+    <div id="paymentTimer">
+      เวลาคงเหลือ: <span id="paymentTimerValue">0</span> วินาที
     </div>
 
+    <!-- COUNTDOWN PAGE -->
+    <div id="countdownPage">
+      <div id="countdownNumber">3</div>
+    </div>
+
+    <!-- LOGIN -->
+    <div id="login">
+      <div class="center">
+        <h2>Ticket Battle</h2>
+        <p style="color: #666; font-size: 14px; margin-bottom: 20px">
+          ใส่ชื่อของคุณ
+        </p>
+        <input id="name" placeholder="ชื่อหนึ่ง" />
+        <button onclick="join()" style="margin: 20px 0 10px 0">เข้าร่วม</button>
+        <button
+          onclick="startGame()"
+          style="background: #764ba2; margin: 10px 0 0 0"
+        >
+          เริ่มเกม
+        </button>
+      </div>
+    </div>
+
+    <!-- LOBBY PAGE -->
+    <div id="lobbyPage">
+      <div class="lobby-header">
+        <h1>Ticket Battle</h1>
+        <p>รอเพื่อนมารวมตัวกัน</p>
+      </div>
+
+      <div class="players-container">
+        <h2>ผู้เล่น</h2>
+        <div class="players-grid" id="playersGrid"></div>
+        <div class="lobby-actions">
+          <button
+            class="lobby-btn ready-btn"
+            onclick="toggleReady()"
+            id="readyBtn"
+          >
+            เตรียมตัว
+          </button>
+          <button
+            class="lobby-btn"
+            style="
+              background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+              color: white;
+            "
+            onclick="startGame()"
+          >
+            เริ่มเกม
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- CONCERT -->
     <div id="concert" class="center" style="display: none">
-      <h2>เลือกคอน</h2>
+      <h2>เลือกคอนเสิร์ต</h2>
+
       <div class="grid">
         <div class="card" onclick="choose('Happy Bird Day')">
           <img
-            src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTNDzFWl3FwFcWKZUUu0I1cr1z5yzm4FuldtQ&s"
+            src="https://atkmedia.allticket.com/images/up/99984/25052025BUS_Poster.jpg"
           />
           <p>Happy Bird Day</p>
         </div>
 
         <div class="card" onclick="choose('Baby Monster')">
           <img
-            src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS-we1R-myofRCSYh3LxRtDdH39kaXrN4XVLA&s"
+            src="https://res.klook.com/image/upload/v1740636753/csdzpskgi6rrp85alxfm.jpg"
           />
           <p>Baby Monster</p>
         </div>
 
         <div class="card" onclick="choose('Bing Pack')">
-          <img src="https://www.color-hex.com/palettes/83727.png" />
+          <img
+            src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS4wBmzUtompLpUpQoRtfwQiW_puKMW0HEn2Q&s"
+          />
           <p>Bing Pack</p>
         </div>
       </div>
     </div>
 
-    <div id="queue">
-      <h2>⏳ กำลังเข้าคิว...</h2>
-      <div class="progress"><div id="bar" class="bar"></div></div>
+    <!-- QUEUE PAGE -->
+    <div id="queuePage">
+      <h2>เข้าคิว</h2>
+      <div class="progress-container">
+        <div class="progress-bar" id="queueProgressBar"></div>
+      </div>
     </div>
 
-    <div id="game">
-      <button onclick="back()">⬅ กลับ</button>
+    <!-- ZONE PAGE -->
+    <div id="zonePage" class="zone-page">
+      <button onclick="backToConcert()">⬅ กลับ</button>
 
-      <h3>โซน</h3>
-      <div id="zones"></div>
+      <h2 style="text-align: center">เลือกโซน</h2>
 
-      <h3>ที่นั่ง</h3>
+      <div class="zone-container">
+        <div class="stage">STAGE</div>
+
+        <div class="layout">
+          <div class="row">
+            <div class="zone" onclick="selectZone('A')">A</div>
+            <div class="zone" onclick="selectZone('B')">B</div>
+            <div class="zone" onclick="selectZone('C')">C</div>
+            <div class="zone" onclick="selectZone('D')">D</div>
+            <div class="zone" onclick="selectZone('E')">E</div>
+          </div>
+
+          <div class="row center">
+            <div class="zone" onclick="selectZone('F')">F</div>
+            <div class="zone" onclick="selectZone('G')">G</div>
+            <div class="zone" onclick="selectZone('H')">H</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SEAT PAGE -->
+    <div id="seatPage">
+      <button onclick="backToZone()">⬅ กลับ</button>
+
+      <h2>เลือกที่นั่ง</h2>
+
       <div id="seats"></div>
     </div>
+    <div id="paymentMethod">
+      <h2>เลือกวิธีการชำระเงิน</h2>
+      <div class="payment-buttons">
+        <button class="payment-btn" onclick="selectPaymentMethod('nbank')">
+          Nbank+
+        </button>
+      </div>
 
-    <div id="payment">
-      <h2>💳 ชำระเงิน</h2>
-
-      <p>กรอกรหัส:</p>
-      <h3 id="code"></h3>
-
-      <input id="codeInput" placeholder="พิมพ์รหัส" />
-
-      <p id="timer"></p>
-
-      <button onclick="submitCode()">ยืนยัน</button>
+      <div id="nbank-form">
+        <h3>กรอกเบอร์โทรศัพท์</h3>
+        <div class="otp-container" id="phoneInputs"></div>
+        <button
+          onclick="submitNbankPhone()"
+          style="
+            width: 100%;
+            padding: 12px;
+            margin-top: 20px;
+            background: #0ea5e9;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+          "
+        >
+          ยืนยัน
+        </button>
+      </div>
     </div>
 
+    <div id="payment" style="display: none; text-align: center; padding: 30px">
+      <h2>ชำระเงิน</h2>
+      <p id="timer" style="font-size: 20px; margin-bottom: 30px"></p>
+      <div id="otpSection" style="display: none">
+        <p style="margin-bottom: 20px">OTP จะแสดงเพียงชั่วครู่</p>
+        <div class="otp-container" id="otpInputs"></div>
+      </div>
+    </div>
     <div id="targetBox"></div>
-    <div id="playersBox"></div>
 
     <script src="/socket.io/socket.io.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
     <script>
+      if (typeof Swal === "undefined") {
+        alert("SweetAlert โหลดไม่สำเร็จ");
+      }
+
       const socket = io();
 
       let name = "",
         concert = "",
         zone = "";
-      let lockedSeats = {},
-        payingKey = null;
+      let myTicket = null;
 
-      let currentCode = "",
-        timeLeft = 0,
-        timerInterval,
-        paymentData = null;
+      let lockedSeats = {};
+      let payingKey = null;
 
-      // JOIN
+      // LOBBY
+      let myReady = false;
+      let allPlayers = [];
+
+      // PAYMENT
+      let currentOTP = "";
+      let totalPaymentTime = 0;
+      let paymentTimeLeft = 0;
+      let timerInterval;
+      let paymentData = null;
+      let userPhone = "";
+      let selectedPaymentMethod = "";
+      let enteredOTP = "";
+      let enteredPhone = "";
+      let isCashPaymentPending = false;
+
+      // QUEUE
+      let queueTimer = null;
+      let queueDuration = 0;
+      let queueElapsed = 0;
+
+      // COUNTDOWN
+      let countdownInterval = null;
+
+      // -------- RANDOM PHONE --------
+      function generatePhoneNumber() {
+        return Math.floor(1000 + Math.random() * 9000).toString();
+      }
+
+      // -------- JOIN --------
       function join() {
         name = document.getElementById("name").value;
-        if (!name) return alert("ใส่ชื่อ");
+        if (!name) return Swal.fire("กรุณาใส่ชื่อของคุณ");
+
+        userPhone = generatePhoneNumber();
+        document.getElementById("phoneNumber").innerText = userPhone;
+        document.getElementById("phoneBox").style.display = "flex";
+
+        document.getElementById("login").style.display = "none";
+        document.getElementById("lobbyPage").classList.add("active");
+
         socket.emit("join", name);
       }
 
-      // START
+      // -------- TOGGLE READY --------
+      function toggleReady() {
+        myReady = !myReady;
+        let btn = document.getElementById("readyBtn");
+        if (myReady) {
+          btn.classList.add("active");
+          btn.innerText = "พร้อมแล้ว ✓";
+        } else {
+          btn.classList.remove("active");
+          btn.innerText = "เตรียมตัว";
+        }
+        socket.emit("player_ready", myReady);
+      }
+
+      // -------- RENDER PLAYERS --------
+      function renderPlayers() {
+        let grid = document.getElementById("playersGrid");
+        grid.innerHTML = "";
+
+        if (allPlayers.length === 0) {
+          grid.innerHTML =
+            '<div style="padding: 20px; text-align: center; color: #999;">ยังไม่มีผู้เล่น</div>';
+          return;
+        }
+
+        allPlayers.forEach((p) => {
+          let item = document.createElement("div");
+          item.className = "player-item" + (p.ready ? " ready" : "");
+          item.innerHTML = `
+            <div class="player-name">${p.name}</div>
+            <div class="player-status ${p.ready ? "ready" : "waiting"}" style="margin-top: 5px; padding: 5px; border-radius: 5px; ${p.ready ? "background: #d4fc79; color: #059669;" : "background: #e0e0e0; color: #999;"}">
+              ${p.ready ? "✓ พร้อม" : "⏳ รอ"}
+            </div>
+          `;
+          grid.appendChild(item);
+        });
+      }
+
+      // -------- START --------
       function startGame() {
+        document.getElementById("countdownPage").classList.add("active");
         socket.emit("start_game");
       }
 
-      // RESET
+      // -------- RESET --------
       function resetGame() {
         socket.emit("reset_game");
       }
 
-      // PLAYERS
-      socket.on("players", (list) => {
-        let box = document.getElementById("playersBox");
-        box.innerHTML = "<b>ผู้เล่น</b><br>";
-        list.forEach((p) => (box.innerHTML += p.name + "<br>"));
-      });
-
-      // COUNTDOWN
-      socket.on("countdown", (c) => Swal.fire("เริ่มใน " + c));
-
-      // START SELECT
-      socket.on("start_select", () => {
-        document.getElementById("login").style.display = "none";
-        document.getElementById("concert").style.display = "block";
-      });
-
-      // CHOOSE
+      // -------- CHOOSE CONCERT --------
       function choose(c) {
         concert = c;
+
+        document.getElementById("concert").style.display = "none";
+        document.getElementById("queuePage").classList.add("active");
+
         startQueue();
       }
 
-      // QUEUE
+      // -------- QUEUE --------
       function startQueue() {
-        document.getElementById("concert").style.display = "none";
-        document.getElementById("queue").style.display = "block";
+        // สุ่มจำนวน step (4-12 step)
+        let numSteps = Math.floor(Math.random() * 9) + 4;
+        // สุ่มเวลารวม (4-12 วิ)
+        let totalDuration = Math.floor(Math.random() * 9) + 4;
 
-        let t = 0,
-          time = Math.floor(Math.random() * 7) + 1;
-        let bar = document.getElementById("bar");
+        // เวลาต่อ step (เป็นมิลลิวินาที)
+        let stepDuration = (totalDuration * 1000) / numSteps;
 
-        let i = setInterval(() => {
-          t++;
-          bar.style.width = (t / time) * 100 + "%";
-          if (t >= time) {
-            clearInterval(i);
-            startZone();
+        // ขนาด step (เปอร์เซ็นต์)
+        let stepSize = 100 / numSteps;
+
+        document.getElementById("statusText").style.display = "block";
+
+        let bar = document.getElementById("queueProgressBar");
+        bar.style.width = "0%";
+
+        let currentStep = 0;
+
+        queueTimer = setInterval(() => {
+          currentStep++;
+          let progress = currentStep * stepSize;
+
+          if (progress >= 100) {
+            progress = 100;
+            clearInterval(queueTimer);
+
+            document.getElementById("queuePage").classList.remove("active");
+            document.getElementById("statusText").style.display = "none";
+            document.getElementById("zonePage").style.display = "block";
           }
-        }, 1000);
+
+          bar.style.width = progress + "%";
+        }, stepDuration);
       }
 
-      // BACK
-      function back() {
-        document.getElementById("game").style.display = "none";
+      // -------- BACK --------
+      function backToConcert() {
+        clearInterval(queueTimer);
+
+        document.getElementById("zonePage").style.display = "none";
         document.getElementById("concert").style.display = "block";
       }
 
-      // ZONE
-      function startZone() {
-        document.getElementById("queue").style.display = "none";
-        document.getElementById("game").style.display = "block";
-
-        let zdiv = document.getElementById("zones");
-        zdiv.innerHTML = "";
-
-        ["A", "B", "C", "D", "E", "F"].forEach((z) => {
-          let b = document.createElement("button");
-          b.innerText = z;
-          b.style.background = "lightblue";
-
-          b.onclick = () => {
-            zone = z;
-
-            document
-              .querySelectorAll("#zones button")
-              .forEach((x) => (x.style.background = "lightblue"));
-            b.style.background = "red";
-
-            createSeats();
-          };
-
-          zdiv.appendChild(b);
-        });
+      function backToZone() {
+        document.getElementById("seatPage").style.display = "none";
+        document.getElementById("zonePage").style.display = "block";
       }
 
-      // SEATS
+      // -------- SELECT ZONE --------
+      function selectZone(z) {
+        zone = z;
+
+        document.getElementById("zonePage").style.display = "none";
+        document.getElementById("seatPage").style.display = "block";
+
+        createSeats();
+      }
+
+      // -------- CREATE SEATS --------
       function createSeats() {
         let div = document.getElementById("seats");
         div.innerHTML = "";
 
-        for (let i = 1; i <= 10; i++) {
-          let b = document.createElement("button");
-          b.innerText = i;
+        for (let i = 1; i <= 100; i++) {
+          let seat = document.createElement("div");
+          seat.className = "seat";
 
           let key = zone + "-" + i;
+          let isLocked = lockedSeats[key];
+          let isPaying = payingKey === key;
 
-          if (lockedSeats[key]) {
-            b.style.background = "red";
-            b.disabled = true;
-          } else if (payingKey === key) {
-            b.style.background = "gray";
+          if (isPaying) {
+            seat.classList.add("paying");
+          } else if (isLocked) {
+            seat.classList.add("locked");
           } else {
-            b.style.background = "lightblue";
+            seat.classList.add("free");
           }
 
-          b.onclick = () =>
-            socket.emit("pick_seat", { concert, zone, seat: i });
+          seat.innerHTML = `<i class="fa-solid fa-chair"></i>`;
 
-          div.appendChild(b);
+          seat.onclick = () => {
+            if (!isLocked && !isPaying) {
+              socket.emit("pick_seat", { concert, zone, seat: i });
+            }
+          };
+
+          div.appendChild(seat);
         }
       }
 
-      // TARGET
+      // -------- SOCKET --------
+      socket.on("players", (list) => {
+        allPlayers = list.map((p) => ({
+          id: p.id,
+          name: p.name,
+          ready: p.ready || false,
+        }));
+        renderPlayers();
+      });
+
+      socket.on("start_select", () => {
+        document.getElementById("lobbyPage").classList.remove("active");
+        document.getElementById("countdownPage").classList.remove("active");
+        document.getElementById("concert").style.display = "block";
+      });
+
+      socket.on("countdown", (count) => {
+        document.getElementById("countdownNumber").innerText = count;
+      });
+
       socket.on("target", (d) => {
         document.getElementById("targetBox").innerText =
           `รอบ ${d.round} | ${d.concert} | ${d.zone}${d.seat}`;
       });
 
-      // PAYMENT FLOW
-      function generateCode() {
-        const chars =
-          "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*";
-        let len = Math.floor(Math.random() * 6) + 4;
-        let code = "";
-        for (let i = 0; i < len; i++) {
-          code += chars[Math.floor(Math.random() * chars.length)];
-        }
-        return code;
-      }
-
-      socket.on("start_payment", (d) => {
-        paymentData = d;
-        payingKey = d.zone + "-" + d.seat;
-
-        document.getElementById("game").style.display = "none";
-        document.getElementById("payment").style.display = "block";
-
-        currentCode = generateCode();
-        document.getElementById("code").innerText = currentCode;
-
-        timeLeft = Math.floor(Math.random() * 8) + 5;
-        document.getElementById("timer").innerText = "เวลา: " + timeLeft;
-
-        timerInterval = setInterval(() => {
-          timeLeft--;
-          document.getElementById("timer").innerText = "เวลา: " + timeLeft;
-
-          if (timeLeft <= 0) {
-            clearInterval(timerInterval);
-            socket.emit("payment_fail");
-            Swal.fire("❌ หมดเวลาชำระเงิน");
-
-            document.getElementById("payment").style.display = "none";
-            document.getElementById("game").style.display = "block";
-          }
-        }, 1000);
+      socket.on("seat_taken", (d) => {
+        lockedSeats[d.zone + "-" + d.seat] = true;
+        createSeats();
       });
 
-      function submitCode() {
-        let input = document.getElementById("codeInput").value;
-
-        if (input === currentCode) {
-          clearInterval(timerInterval);
-
-          socket.emit("payment_success", paymentData);
-          Swal.fire("🎉 ได้บัตรแล้ว!");
-
-          document.getElementById("payment").style.display = "none";
-          document.getElementById("game").style.display = "block";
-        } else {
-          Swal.fire("❌ รหัสผิด");
-        }
-      }
-
-      // EVENTS
       socket.on("seat_paying", (d) => {
         payingKey = d.zone + "-" + d.seat;
-        createSeats();
+        if (zone === d.zone) createSeats();
       });
 
       socket.on("payment_cancel", () => {
@@ -379,18 +1076,201 @@
         createSeats();
       });
 
-      socket.on("seat_taken", (d) => {
-        lockedSeats[d.zone + "-" + d.seat] = true;
-        payingKey = null;
-        createSeats();
+      socket.on("wrong", () => Swal.fire("ระบบยังไม่เปิด"));
+      socket.on("taken", () => Swal.fire("ที่นั่งถูกจองแล้ว"));
+      socket.on("waiting", () => Swal.fire("มีคนกำลังจ่ายอยู่"));
+      socket.on("reset_all", () => location.reload());
+
+      // -------- OTP --------
+      function generateOTP() {
+        return Math.floor(100000 + Math.random() * 900000).toString();
+      }
+
+      // -------- CREATE PHONE INPUTS --------
+      function createPhoneInputs() {
+        let container = document.getElementById("phoneInputs");
+        container.innerHTML = "";
+        enteredPhone = "";
+
+        for (let i = 0; i < 4; i++) {
+          let input = document.createElement("input");
+          input.type = "tel";
+          input.maxLength = "1";
+          input.className = "otp-input";
+          input.id = "phone-" + i;
+
+          input.addEventListener("input", (e) => {
+            if (e.target.value.length === 1 && i < 3) {
+              document.getElementById("phone-" + (i + 1)).focus();
+            }
+            updateEnteredPhone();
+          });
+
+          input.addEventListener("keydown", (e) => {
+            if (e.key === "Backspace" && e.target.value === "" && i > 0) {
+              document.getElementById("phone-" + (i - 1)).focus();
+            }
+          });
+
+          container.appendChild(input);
+        }
+
+        document.getElementById("phone-0").focus();
+      }
+
+      function updateEnteredPhone() {
+        enteredPhone = "";
+        for (let i = 0; i < 4; i++) {
+          enteredPhone += document.getElementById("phone-" + i).value || "";
+        }
+      }
+
+      // -------- CREATE OTP INPUTS --------
+      function createOTPInputs() {
+        let container = document.getElementById("otpInputs");
+        container.innerHTML = "";
+        enteredOTP = "";
+
+        for (let i = 0; i < 6; i++) {
+          let input = document.createElement("input");
+          input.type = "tel";
+          input.maxLength = "1";
+          input.className = "otp-input";
+          input.id = "otp-" + i;
+
+          input.addEventListener("input", (e) => {
+            if (e.target.value.length === 1 && i < 5) {
+              document.getElementById("otp-" + (i + 1)).focus();
+            }
+            updateEnteredOTP();
+
+            if (enteredOTP.length === 6 && enteredOTP === currentOTP) {
+              lockedSeats[paymentData.zone + "-" + paymentData.seat] = true;
+              clearInterval(timerInterval);
+              document.getElementById("paymentTimer").style.display = "none";
+              socket.emit("payment_success", paymentData);
+              myTicket = paymentData;
+              Swal.fire("ได้บัตรแล้ว!");
+              document.getElementById("payment").style.display = "none";
+              document.getElementById("paymentMethod").style.display = "none";
+              document.getElementById("nbank-form").style.display = "none";
+              document.getElementById("otpSection").style.display = "none";
+              document.getElementById("seatPage").style.display = "block";
+            }
+          });
+
+          input.addEventListener("keydown", (e) => {
+            if (e.key === "Backspace" && e.target.value === "" && i > 0) {
+              document.getElementById("otp-" + (i - 1)).focus();
+            }
+          });
+
+          container.appendChild(input);
+        }
+
+        document.getElementById("otp-0").focus();
+      }
+
+      function updateEnteredOTP() {
+        enteredOTP = "";
+        for (let i = 0; i < 6; i++) {
+          enteredOTP += document.getElementById("otp-" + i).value || "";
+        }
+      }
+
+      // -------- SHOW OTP NOTIFICATION --------
+      function showOTPNotification(otp) {
+        let notification = document.getElementById("otpNotification");
+        notification.innerText = "OTP: " + otp;
+        notification.style.display = "block";
+
+        setTimeout(
+          () => {
+            notification.style.display = "none";
+          },
+          Math.floor(Math.random() * 2001) + 2000,
+        );
+
+        setTimeout(() => {
+          document.getElementById("otpSection").style.display = "block";
+          createOTPInputs();
+        }, 500);
+      }
+
+      // -------- PAYMENT TIMER --------
+      function startPaymentTimer() {
+        totalPaymentTime = Math.floor(Math.random() * 10) + 7;
+        paymentTimeLeft = totalPaymentTime;
+
+        document.getElementById("paymentTimer").style.display = "block";
+        document.getElementById("paymentTimerValue").innerText =
+          paymentTimeLeft;
+
+        timerInterval = setInterval(() => {
+          paymentTimeLeft--;
+          document.getElementById("paymentTimerValue").innerText =
+            paymentTimeLeft;
+
+          if (paymentTimeLeft <= 0) {
+            clearInterval(timerInterval);
+            document.getElementById("paymentTimer").style.display = "none";
+
+            socket.emit("payment_fail");
+
+            Swal.fire("❌ หมดเวลาชำระเงิน");
+
+            document.getElementById("paymentMethod").style.display = "none";
+            document.getElementById("payment").style.display = "none";
+            document.getElementById("seatPage").style.display = "block";
+          }
+        }, 1000);
+      }
+
+      // -------- PAYMENT METHOD --------
+      function selectPaymentMethod(method) {
+        selectedPaymentMethod = method;
+
+        startPaymentTimer();
+
+        if (method === "nbank") {
+          document.getElementById("nbank-form").style.display = "block";
+          createPhoneInputs();
+        }
+      }
+
+      // -------- SUBMIT NBANK PHONE --------
+      function submitNbankPhone() {
+        if (enteredPhone.length !== 4)
+          return Swal.fire("กรุณากรอกเบอร์โทรศัพท์ 4 ตัว");
+        if (enteredPhone !== userPhone)
+          return Swal.fire("เบอร์โทรไม่ตรงกับที่สุ่มไว้");
+
+        document.getElementById("nbank-form").style.display = "none";
+        document.getElementById("payment").style.display = "block";
+
+        currentOTP = generateOTP();
+        showOTPNotification(currentOTP);
+      }
+
+      // -------- START PAYMENT --------
+      socket.on("start_payment", (d) => {
+        paymentData = d;
+        payingKey = d.zone + "-" + d.seat;
+        selectedPaymentMethod = "";
+        document.getElementById("nbank-form").style.display = "none";
+        document.getElementById("otpSection").style.display = "none";
+
+        document.getElementById("seatPage").style.display = "none";
+        document.getElementById("paymentMethod").style.display = "block";
       });
 
-      socket.on("wrong", () => Swal.fire("❌ ยังไม่เปิด"));
-      socket.on("taken", () => Swal.fire("🟥 ที่นั่งถูกจองแล้ว"));
-      socket.on("waiting", () => Swal.fire("⌛ มีคนกำลังจ่าย"));
-
+      // -------- END GAME --------
       socket.on("end_game", (winners) => {
+        // 🔥 โชว์ตั๋วของตัวเอง
+        showMyTicket();
+
         let text = "";
+
         winners.forEach((w) => {
           text += `${w.name} ได้ ${w.concert} | ${w.zone}${w.seat}\n`;
         });
@@ -398,10 +1278,36 @@
         Swal.fire({
           title: "🏁 จบเกม",
           text: text || "ไม่มีผู้ชนะ",
-        }).then(() => location.reload());
+        });
       });
+      function showMyTicket() {
+        if (!myTicket) return;
 
-      socket.on("reset_all", () => location.reload());
+        document.getElementById("ticketConcert").innerText = myTicket.concert;
+
+        document.getElementById("ticketZone").innerText = myTicket.zone;
+
+        document.getElementById("ticketSeat").innerText = myTicket.seat;
+
+        document.getElementById("myTicket").style.display = "block";
+      }
     </script>
+    <div id="myTicket">
+      <div class="ticket-real">
+        <div class="ticket-left">
+          <h2 id="ticketConcert">CONCERT</h2>
+          <p>ZONE</p>
+          <h3 id="ticketZone">A</h3>
+
+          <p>SEAT</p>
+          <h3 id="ticketSeat">01</h3>
+        </div>
+
+        <div class="ticket-right">
+          <div class="stub"></div>
+          <p>TICKET</p>
+        </div>
+      </div>
+    </div>
   </body>
 </html>
